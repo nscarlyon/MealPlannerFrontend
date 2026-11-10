@@ -130,46 +130,30 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
 
   readonly dayPills = computed<DayPill[]>(() => {
     const items = this.editablePlanItems();
-    const mealCountsByDate = new Map<string, number>();
-
-    items.forEach((item) => {
-      mealCountsByDate.set(
-        item.date,
-        (mealCountsByDate.get(item.date) ?? 0) + 1
-      );
-    })
-
     return DayPillHelper.getDayPills(this.currentMonday()).map((pill) => {
       const date = DateHelper.getFormattedDate(pill.date);
-      return { ...pill, numberOfMeals: mealCountsByDate.get(date) ?? 0 };
+      return { ...pill, numberOfMeals: items.filter((item) => item.date === date).length };
     });
   });
-  private readonly dayPillsByDate = computed(
+  private readonly pillsByDate = computed(
     () => new Map(this.dayPills().map((pill) => [DateHelper.getFormattedDate(pill.date), pill])),
   );
-
-  readonly mealIdsForDropListConnection = computed(() => this.availableMeals().map((meal) => meal.id));
-  readonly mealsDropList = computed<DragAndDropMealItem[]>(() => {
+  readonly mealIds = computed(() => this.availableMeals().map((meal) => meal.id));
+  readonly meals = computed<DragAndDropMealItem[]>(() => {
     const items = this.editablePlanItems();
-    const pillsByDate = this.dayPillsByDate();
-    const itemsById = new Map<string, MealPlanItemRequest[]>();
-
-    items.forEach((mealPlanItemRequest) => {
-      const mealPlanItemRequests = itemsById.get(mealPlanItemRequest.mealId) ?? [];
-      mealPlanItemRequests.push(mealPlanItemRequest);
-      itemsById.set(mealPlanItemRequest.mealId, mealPlanItemRequests);
-    })
+    const pillsByDate = this.pillsByDate();
 
     return this.availableMeals().map((meal) => ({
       mealId: meal.id,
       name: meal.name,
       type: meal.type,
       cuisine: meal.cuisine,
-      assignedDays: (itemsById.get(meal.id) ?? [])
+      assignedDays: items
+        .filter((item) => item.mealId === meal.id)
         .map((item): DragAndDropDay => {
           const pill = pillsByDate.get(item.date);
           return {
-            dayOfWeekLabel: pill!.label, // pill should never be undefined
+            dayOfWeekLabel: pill?.label ?? item.day.substring(0, 2),
             planDate: item.date,
             sortOrder: item.sortOrder,
             className: pill?.className ?? 'pill-default',
@@ -179,7 +163,8 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
     }));
   });
 
-  private readonly mealNamesById = computed(() => {
+  // ToDo Move to viewWeeklyMeals? mealNames & weeklyMeals?
+  private readonly mealNames = computed(() => {
     const names = new Map<string, string>();
     for (const item of this.loadedWeek()?.plan?.items ?? []) names.set(item.mealId, item.meal.name);
     for (const meal of this.availableMeals()) names.set(meal.id, meal.name);
@@ -187,8 +172,9 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
   });
 
   readonly weeklyMeals = computed<DailyMealPlanItem[]>(() => {
-    const names = this.mealNamesById();
-    return [...this.editablePlanItems()].map((item) => ({
+    const names = this.mealNames();
+    return [...this.editablePlanItems()].sort(bySortOrder).map((item) => ({
+      day: item.day,
       date: DateHelper.parseDate(item.date),
       mealName: names.get(item.mealId) ?? 'Unknown meal',
       sortOrder: item.sortOrder,
