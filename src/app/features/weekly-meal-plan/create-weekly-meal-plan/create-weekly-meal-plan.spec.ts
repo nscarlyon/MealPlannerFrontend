@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { CreateWeeklyMealPlan } from './create-weekly-meal-plan';
 import { MealsService } from '../../../api/generated/meals/meals.service';
 import { WeeklyMealPlanService } from '../../../api/generated/weekly-meal-plan/weekly-meal-plan.service';
+import { CuisineType, MealType } from '../../../api/models';
+import { MealSearchState } from '../../../shared/states/meal-search-state';
 
 describe('CreateWeeklyMealPlan', () => {
   let component: CreateWeeklyMealPlan;
@@ -116,7 +118,13 @@ describe('CreateWeeklyMealPlan', () => {
       (component as any).onListEndVisibilityChange(true);
       await fixture.whenStable();
 
-      expect(mealsServiceMock.getApiMeals).toHaveBeenLastCalledWith({ PageNumber: 2, PageSize: 20 });
+      expect(mealsServiceMock.getApiMeals).toHaveBeenLastCalledWith({
+        PageNumber: 2,
+        PageSize: 20,
+        SearchTerm: '',
+        FilterByMealTypeList: [],
+        FilterByCuisineTypeList: [],
+      });
       expect(component.mealsDropList().map((m) => m.mealId)).toEqual(['a', 'b', 'c']);
     });
 
@@ -134,6 +142,73 @@ describe('CreateWeeklyMealPlan', () => {
 
       const requestedPages = mealsServiceMock.getApiMeals.mock.calls.map(([p]) => p.PageNumber);
       expect(requestedPages).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe('search and filters', () => {
+    const meal = (id: string) => ({ id, name: `Meal ${id}` });
+    let searchState: MealSearchState;
+
+    beforeEach(() => {
+      searchState = fixture.debugElement.injector.get(MealSearchState);
+    });
+
+    it('reloads from page 1 with the new filters and replaces the list', async () => {
+      mealsServiceMock.getApiMeals.mockReturnValue(of({ meals: [meal('a')], totalPages: 1 }));
+      await (component as any).restartMealsLoad();
+      expect(component.mealsDropList().map((m) => m.mealId)).toEqual(['a']);
+
+      mealsServiceMock.getApiMeals.mockReturnValue(of({ meals: [meal('x')], totalPages: 1 }));
+      searchState.setFilters({
+        filterByMealTypeList: [MealType.Dinner],
+        filterByCuisineTypeList: [CuisineType.Italian],
+      });
+      await fixture.whenStable();
+
+      expect(mealsServiceMock.getApiMeals).toHaveBeenLastCalledWith({
+        PageNumber: 1,
+        PageSize: 20,
+        SearchTerm: '',
+        FilterByMealTypeList: [MealType.Dinner],
+        FilterByCuisineTypeList: [CuisineType.Italian],
+      });
+      expect(component.mealsDropList().map((m) => m.mealId)).toEqual(['x']);
+    });
+
+    it('ignores a response for the previous query that arrives late', async () => {
+      const slowOldPage = new Subject<{ meals: { id: string; name: string }[]; totalPages: number }>();
+      mealsServiceMock.getApiMeals.mockReturnValueOnce(slowOldPage);
+      (component as any).restartMealsLoad();
+
+      mealsServiceMock.getApiMeals.mockReturnValue(of({ meals: [meal('new')], totalPages: 1 }));
+      searchState.setFilters({ filterByMealTypeList: [MealType.Lunch], filterByCuisineTypeList: [] });
+      // whenStable() would wait for the old request, which is still pending, so flush the effect directly.
+      TestBed.tick();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(component.mealsDropList().map((m) => m.mealId)).toEqual(['new']);
+
+      slowOldPage.next({ meals: [meal('old')], totalPages: 1 });
+      slowOldPage.complete();
+      await fixture.whenStable();
+
+      expect(component.mealsDropList().map((m) => m.mealId)).toEqual(['new']);
+      expect((component as any).isLoadingMeals()).toBe(false);
+    });
+
+    it('keeps the name of a planned meal after a filter hides it from the list', async () => {
+      mealsServiceMock.getApiMeals.mockReturnValue(of({ meals: [meal('a')], totalPages: 1 }));
+      await (component as any).restartMealsLoad();
+      (component as any).onMealListDropped({
+        item: { data: component.dayPills()[0] },
+        container: { data: { mealId: 'a', name: 'Meal a' } },
+      });
+
+      mealsServiceMock.getApiMeals.mockReturnValue(of({ meals: [], totalPages: 1 }));
+      searchState.setFilters({ filterByMealTypeList: [MealType.Dessert], filterByCuisineTypeList: [] });
+      await fixture.whenStable();
+
+      expect(component.mealsDropList()).toEqual([]);
+      expect(component.weeklyMeals().map((m) => m.mealName)).toEqual(['Meal a']);
     });
   });
 });

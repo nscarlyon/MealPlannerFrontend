@@ -1,8 +1,14 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { CuisineType, MealType } from '../../api/models';
+import { CuisineType, GetApiMealsParams, MealType } from '../../api/models';
 import { MealFilterDialogData } from '../meals-search-bar/filter-meals-dialog/meal-filter-dialog-data';
+
+/** The search and filter part of a `getApiMeals` request. Paging and sorting are up to each page. */
+export type MealSearchQuery = Pick<
+  GetApiMealsParams,
+  'SearchTerm' | 'FilterByMealTypeList' | 'FilterByCuisineTypeList'
+>;
 
 @Injectable()
 export class MealSearchState {
@@ -14,6 +20,12 @@ export class MealSearchState {
     toObservable(this.searchInput).pipe(debounceTime(300), distinctUntilChanged()),
     { initialValue: '' },
   );
+
+  readonly query = computed<MealSearchQuery>(() => ({
+    SearchTerm: this.search(),
+    FilterByMealTypeList: this.mealTypeFilters(),
+    FilterByCuisineTypeList: this.cuisineFilters(),
+  }));
 
   setSearch(value: string): void {
     this.searchInput.set(value.trim());
