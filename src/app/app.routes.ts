@@ -1,10 +1,4 @@
 import { Routes } from '@angular/router';
-import { MealList } from './features/meal-list/meal-list';
-import { CreateMeal } from './features/create-meal/create-meal';
-import { CreateWeeklyMealPlan } from './features/weekly-meal-plan/create-weekly-meal-plan/create-weekly-meal-plan';
-import { MonthlyMealPlan } from './features/monthly-meal-plan/monthly-meal-plan';
-import { ViewMeal } from './features/view-meal/view-meal';
-import { ViewShoppingList } from './features/view-shopping-list/view-shopping-list';
 import { mealsResolver } from './resolvers/MealsResolver';
 import { unsavedChangesGuard } from './guards/unsaved-changes.guard';
 
@@ -16,34 +10,39 @@ export const routes: Routes = [
   },
   {
     path: 'meal-plan',
-    component: MonthlyMealPlan,
+    loadComponent: () =>
+      import('./features/monthly-meal-plan/monthly-meal-plan').then((m) => m.MonthlyMealPlan),
   },
   {
     path: 'create-meal-plan',
-    component: CreateWeeklyMealPlan,
+    loadComponent: () =>
+      import('./features/weekly-meal-plan/create-weekly-meal-plan/create-weekly-meal-plan').then(
+        (m) => m.CreateWeeklyMealPlan,
+      ),
     canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'meals',
-    component: MealList,
+    loadComponent: () => import('./features/meal-list/meal-list').then((m) => m.MealList),
   },
   {
     path: 'meals/add',
-    component: CreateMeal,
+    loadComponent: () => import('./features/create-meal/create-meal').then((m) => m.CreateMeal),
   },
   {
     path: 'meals/:id',
-    component: ViewMeal,
+    loadComponent: () => import('./features/view-meal/view-meal').then((m) => m.ViewMeal),
     resolve: {
       meal: mealsResolver,
     },
   },
   {
     path: 'edit-meal/:id',
-    component: CreateMeal,
+    loadComponent: () => import('./features/create-meal/create-meal').then((m) => m.CreateMeal),
   },
   {
     path: 'shopping-list',
-    component: ViewShoppingList,
+    loadComponent: () =>
+      import('./features/view-shopping-list/view-shopping-list').then((m) => m.ViewShoppingList),
   },
 ];
