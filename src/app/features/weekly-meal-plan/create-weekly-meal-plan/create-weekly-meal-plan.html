@@ -19,6 +19,8 @@
     Drag a weekday onto the meal card to add it to the weekly meal plan.
   </div>
 
+  <app-meals-search-bar />
+
   @for (meal of mealsDropList(); track meal.mealId) {
     <mat-card
       class="meal-card"

@@ -2,11 +2,13 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   linkedSignal,
   PendingTasks,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
@@ -35,6 +37,8 @@ import { DailyMealPlanItem } from '../view-weekly-meal-plan/daily-meal-plan-item
 import { ViewWeeklyMealPlan } from '../view-weekly-meal-plan/view-weekly-meal-plan';
 import { arePlansDifferent, bySortOrder, toItemRequests } from './create-weekly-meal-helpers';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MealsSearchBar } from '../../../shared/meals-search-bar/meals-search-bar';
+import { MealSearchState } from '../../../shared/states/meal-search-state';
 
 
 @Component({
@@ -50,7 +54,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     MatIcon,
     ViewWeeklyMealPlan,
     InViewport,
+    MealsSearchBar,
   ],
+  providers: [MealSearchState],
   templateUrl: './create-weekly-meal-plan.html',
   styleUrl: './create-weekly-meal-plan.scss',
   host: {
@@ -64,6 +70,7 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
   private readonly dialog = inject(MatDialog);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly searchState = inject(MealSearchState);
 
   readonly currentMonday = signal<Date>(DateHelper.getMondayFromToday(new Date()));
   readonly isSaving = signal(false);
@@ -73,10 +80,13 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
   );
 
   private readonly availableMeals = signal<PaginatedMeal[]>([]);
+  private readonly loadedMealNames = signal(new Map<string, string>());
   private readonly lastLoadedMealsPage = signal(0);
   private readonly totalMealPages = signal<number | undefined>(undefined);
   protected readonly isLoadingMeals = signal(false);
   private readonly mealsLoadFailed = signal(false);
+  // Bumped on every search/filter change so responses for an older query are ignored.
+  private mealsQueryVersion = 0;
 
   protected readonly hasMoreMeals = computed(() => {
     const total = this.totalMealPages();
@@ -184,7 +194,7 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
   private readonly mealNamesById = computed(() => {
     const names = new Map<string, string>();
     for (const item of this.loadedWeek()?.plan?.items ?? []) names.set(item.mealId, item.meal.name);
-    for (const meal of this.availableMeals()) names.set(meal.id, meal.name);
+    for (const [id, name] of this.loadedMealNames()) names.set(id, name);
     return names;
   });
 
@@ -198,6 +208,21 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
   });
 
   constructor() {
+    // Runs once on startup and again whenever the search or filters change.
+    effect(() => {
+      this.searchState.query();
+      untracked(() => this.restartMealsLoad());
+    });
+  }
+
+  private restartMealsLoad(): void {
+    this.mealsQueryVersion++;
+    this.availableMeals.set([]);
+    this.lastLoadedMealsPage.set(0);
+    this.totalMealPages.set(undefined);
+    this.mealsLoadFailed.set(false);
+    // A request for the old query may still be in flight; don't let it block the new one.
+    this.isLoadingMeals.set(false);
     void this.loadMoreMeals();
   }
 
@@ -209,23 +234,31 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
     if (this.isLoadingMeals() || this.mealsLoadFailed() || !this.hasMoreMeals()) return;
 
     const page = this.lastLoadedMealsPage() + 1;
+    const version = this.mealsQueryVersion;
     this.isLoadingMeals.set(true);
     const removePendingTask = this.pendingTasks.add();
     try {
       const response = await firstValueFrom(
-        this.mealService.getApiMeals({ PageNumber: page, PageSize: 20 }),
+        this.mealService.getApiMeals({ PageNumber: page, PageSize: 20, ...this.searchState.query() }),
       );
+      if (version !== this.mealsQueryVersion) return;
       this.availableMeals.update((loaded) => {
         const loadedIds = new Set(loaded.map((meal) => meal.id));
         return [...loaded, ...response.meals.filter((meal) => !loadedIds.has(meal.id))];
       });
+      this.loadedMealNames.update((names) => {
+        const next = new Map(names);
+        for (const meal of response.meals) next.set(meal.id, meal.name);
+        return next;
+      });
       this.lastLoadedMealsPage.set(page);
       this.totalMealPages.set(response.totalPages ?? page);
     } catch (err) {
+      if (version !== this.mealsQueryVersion) return;
       console.error('Failed to load meals:', err);
       this.mealsLoadFailed.set(true);
     } finally {
-      this.isLoadingMeals.set(false);
+      if (version === this.mealsQueryVersion) this.isLoadingMeals.set(false);
       removePendingTask();
     }
   }

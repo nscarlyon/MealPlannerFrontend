@@ -34,11 +34,7 @@ export class MealList {
   protected readonly columnsToDisplay: string[] = ['name', 'type', 'cuisine'];
 
   readonly pageIndex = linkedSignal({
-    source: () => ({
-      search: this.searchState.search(),
-      mealTypes: this.searchState.mealTypeFilters(),
-      cuisines: this.searchState.cuisineFilters(),
-    }),
+    source: this.searchState.query,
     computation: () => 0,
   });
   readonly pageSize = signal(10);
@@ -49,9 +45,7 @@ export class MealList {
       pageIndex: this.pageIndex(),
       pageSize: this.pageSize(),
       sortDirection: this.sortDirection(),
-      search: this.searchState.search(),
-      filterByCuisineTypeList: this.searchState.cuisineFilters(),
-      filterByMealTypeList: this.searchState.mealTypeFilters(),
+      query: this.searchState.query(),
     }),
     loader: async ({ params }) => {
       return await firstValueFrom(
@@ -59,9 +53,7 @@ export class MealList {
           PageNumber: params.pageIndex + 1,
           PageSize: params.pageSize,
           IsDescending: params.sortDirection,
-          SearchTerm: params.search,
-          FilterByCuisineTypeList: params.filterByCuisineTypeList,
-          FilterByMealTypeList: params.filterByMealTypeList,
+          ...params.query,
         }),
       );
     },
