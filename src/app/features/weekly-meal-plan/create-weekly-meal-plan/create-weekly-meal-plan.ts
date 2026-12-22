@@ -39,6 +39,7 @@ import { arePlansDifferent, bySortOrder, toItemRequests } from './create-weekly-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MealsSearchBar } from '../../../shared/meals-search-bar/meals-search-bar';
 import { MealSearchState } from '../../../shared/states/meal-search-state';
+import { DatePipe } from '@angular/common';
 
 
 @Component({
@@ -55,6 +56,7 @@ import { MealSearchState } from '../../../shared/states/meal-search-state';
     ViewWeeklyMealPlan,
     InViewport,
     MealsSearchBar,
+    DatePipe,
   ],
   providers: [MealSearchState],
   templateUrl: './create-weekly-meal-plan.html',
@@ -181,7 +183,6 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
         .map((item): DragAndDropDay => {
           const pill = pillsByDate.get(item.date);
           return {
-            dayOfWeekLabel: pill!.label, // pill should never be undefined
             planDate: item.date,
             sortOrder: item.sortOrder,
             className: pill?.className ?? 'pill-default',
@@ -239,7 +240,11 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
     const removePendingTask = this.pendingTasks.add();
     try {
       const response = await firstValueFrom(
-        this.mealService.getApiMeals({ PageNumber: page, PageSize: 20, ...this.searchState.query() }),
+        this.mealService.getApiMeals({
+          PageNumber: page,
+          PageSize: 20,
+          ...this.searchState.query(),
+        }),
       );
       if (version !== this.mealsQueryVersion) return;
       this.availableMeals.update((loaded) => {

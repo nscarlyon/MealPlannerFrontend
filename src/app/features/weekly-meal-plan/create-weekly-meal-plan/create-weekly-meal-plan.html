@@ -43,8 +43,8 @@
         <mat-chip-set>
           @for (day of meal.assignedDays; track day.planDate) {
             <mat-chip [class]="day.className" (removed)="removeDayChip(meal.mealId, day)">
-              {{ day.dayOfWeekLabel }}
-              <button matChipRemove [attr.aria-label]="'Remove ' + meal.name + ' from ' + day.dayOfWeekLabel">
+              {{ day.planDate | date: 'E' }}
+              <button matChipRemove [attr.aria-label]="'Remove ' + meal.name + ' from ' + day.planDate | date: 'E'">
                 <mat-icon>cancel</mat-icon>
               </button>
             </mat-chip>
@@ -78,7 +78,7 @@
   [cdkDropListHasAnchor]="true"
   class="fixed-day-pills"
   aria-label="Days of the week">
-  @for (day of dayPills(); track day.label) {
+  @for (day of dayPills(); track day.date ) {
     <button
       cdkDrag
       [cdkDragData]="day"
@@ -87,7 +87,7 @@
       [class]="day.className"
       [attr.aria-label]="day.name"
       [matBadge]="day.numberOfMeals || ''">
-      {{ day.label }}
+      {{ day.date | date: 'E' }}
     </button>
   }
 </aside>
