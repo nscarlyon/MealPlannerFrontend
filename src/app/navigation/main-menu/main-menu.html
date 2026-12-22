@@ -9,18 +9,25 @@
     <mat-icon>shopping_cart</mat-icon>
   </button>
 </div>
+<nav class="top-navbar" aria-label="Main navigation" [class.hidden]="isHidden()">
+  <div class="navbar-container">
+    <a class="site-id" routerLink="/meal-plan">
+      <span class="brand-text">EatingPenguin</span>
+    </a>
 
-<nav class="sidebar-nav" aria-label="Sidebar navigation">
-  <button mat-button [routerLink]="['/meal-plan']" routerLinkActive="active">
-    <mat-icon>calendar_today</mat-icon>
-    <span>Meal Plan</span>
-  </button>
-  <button mat-button [routerLink]="['/meals']" routerLinkActive="active">
-    <mat-icon>restaurant</mat-icon>
-    <span>Meals</span>
-  </button>
-  <button mat-button [routerLink]="['/shopping-list']" routerLinkActive="active">
-    <mat-icon>shopping_cart</mat-icon>
-    <span>Shopping List</span>
-  </button>
+    <div class="nav-links">
+      <button mat-button routerLink="/meal-plan" routerLinkActive="active">
+        <mat-icon>calendar_today</mat-icon>
+        <span class="nav-label">Meal Plan</span>
+      </button>
+      <button mat-button routerLink="/meals" routerLinkActive="active">
+        <mat-icon>restaurant</mat-icon>
+        <span class="nav-label">Meals</span>
+      </button>
+      <button mat-button routerLink="/shopping-list" routerLinkActive="active">
+        <mat-icon>shopping_cart</mat-icon>
+        <span class="nav-label">Shopping List</span>
+      </button>
+    </div>
+  </div>
 </nav>
