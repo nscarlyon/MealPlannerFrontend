@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { CuisineType } from './cuisineType';
-import type { MealIngredient } from './mealIngredient';
+import type { MealIngredientResponse } from './mealIngredientResponse';
 import type { MealType } from './mealType';
 
 export interface MealResponse {
@@ -16,5 +16,5 @@ export interface MealResponse {
   numberOfServings?: number;
   type?: MealType;
   cuisine?: CuisineType;
-  ingredients?: MealIngredient[];
+  ingredients?: MealIngredientResponse[];
 }

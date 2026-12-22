@@ -12,6 +12,7 @@ export * from './getApiMonthlyMealPlanDateParams';
 export * from './getApiMonthlyMealPlanParams';
 export * from './meal';
 export * from './mealIngredient';
+export * from './mealIngredientResponse';
 export * from './mealPlanItemRequest';
 export * from './mealPlanItemResponse';
 export * from './mealRequest';
