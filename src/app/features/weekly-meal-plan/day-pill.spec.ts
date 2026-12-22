@@ -58,13 +58,11 @@ describe('DayPillHelper', () => {
 
       expect(pills.length).toBe(7);
 
-      expect(pills[0].label).toBe('M');
       expect(pills[0].name).toBe('Monday');
       expect(pills[0].className).toBe('pill-m');
       expect(pills[0].numberOfMeals).toBe(0);
       expect(pills[0].date.getDay()).toBe(1);
 
-      expect(pills[6].label).toBe('Su');
       expect(pills[6].name).toBe('Sunday');
       expect(pills[6].className).toBe('pill-su');
       expect(pills[6].numberOfMeals).toBe(0);

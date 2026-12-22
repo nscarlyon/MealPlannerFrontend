@@ -48,7 +48,7 @@ describe('CreateWeeklyMealPlan', () => {
     expect(buttons.length).toBe(7);
 
     const labels = Array.from(buttons).map((btn) => btn.textContent?.trim());
-    expect(labels).toEqual(['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su']);
+    expect(labels).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   });
 
   it('should reactively update number of meals when dropped', () => {
@@ -64,7 +64,7 @@ describe('CreateWeeklyMealPlan', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const buttons = compiled.querySelectorAll('.day-pill');
-    expect(buttons[0].textContent?.replace(/\s+/g, ' ').trim()).toBe('M 1');
+    expect(buttons[0].textContent?.replace(/\s+/g, ' ').trim()).toBe('Mon 1');
   });
 
   const drop = (dayIndex: number, mealId: string) =>
