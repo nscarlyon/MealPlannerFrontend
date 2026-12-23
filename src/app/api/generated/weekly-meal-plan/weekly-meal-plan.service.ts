@@ -5,14 +5,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
-  HttpClient,
-  HttpHeaders,
-  HttpResponse as AngularHttpResponse
+  HttpClient
 } from '@angular/common/http';
 import type {
   HttpContext,
   HttpEvent,
-  HttpParams
+  HttpHeaders,
+  HttpParams,
+  HttpResponse as AngularHttpResponse
 } from '@angular/common/http';
 
 import {
@@ -20,7 +20,7 @@ import {
   inject
 } from '@angular/core';
 
-import {
+import type {
   Observable
 } from 'rxjs';
 
@@ -67,6 +67,8 @@ type HttpClientResponseOptions = HttpClientOptions & {
 type HttpClientObserveOptions = HttpClientOptions & {
   readonly observe?: 'body' | 'events' | 'response';
 };
+
+
 
 
 
@@ -239,3 +241,8 @@ export class WeeklyMealPlanService {
   }
 };
 
+export type GetApiWeeklyMealPlanStartDateClientResult = NonNullable<WeeklyMealPlanResponse>
+export type GetApiWeeklyMealPlanIdClientResult = NonNullable<WeeklyMealPlanResponse>
+export type PutApiWeeklyMealPlanIdClientResult = NonNullable<WeeklyMealPlanResponse>
+export type DeleteApiWeeklyMealPlanIdClientResult = NonNullable<WeeklyMealPlanResponse>
+export type PostApiWeeklyMealPlanClientResult = NonNullable<WeeklyMealPlanResponse>

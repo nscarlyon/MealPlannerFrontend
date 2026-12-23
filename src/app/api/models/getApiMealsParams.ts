@@ -8,14 +8,14 @@ import type { CuisineType } from './cuisineType';
 import type { MealType } from './mealType';
 
 export type GetApiMealsParams = {
-/**
- * @minimum 1
- * @maximum 2147483647
- */
-PageNumber?: number;
-PageSize?: number;
-SearchTerm?: string;
-IsDescending?: boolean;
-FilterByMealTypeList?: MealType[];
-FilterByCuisineTypeList?: CuisineType[];
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  PageNumber?: number;
+  PageSize?: number;
+  SearchTerm?: string;
+  IsDescending?: boolean;
+  FilterByMealTypeList?: MealType[];
+  FilterByCuisineTypeList?: CuisineType[];
 };

@@ -5,14 +5,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
-  HttpClient,
-  HttpHeaders,
-  HttpResponse as AngularHttpResponse
+  HttpClient
 } from '@angular/common/http';
 import type {
   HttpContext,
   HttpEvent,
-  HttpParams
+  HttpHeaders,
+  HttpParams,
+  HttpResponse as AngularHttpResponse
 } from '@angular/common/http';
 
 import {
@@ -20,7 +20,7 @@ import {
   inject
 } from '@angular/core';
 
-import {
+import type {
   Observable
 } from 'rxjs';
 
@@ -73,6 +73,8 @@ type HttpClientObserveOptions = HttpClientOptions & {
 
 
 
+
+
 @Injectable({ providedIn: 'root' })
 export class MonthlyMealPlanService {
   private readonly http = inject(HttpClient);
@@ -108,3 +110,4 @@ export class MonthlyMealPlanService {
   }
 };
 
+export type GetApiMonthlyMealPlanRequestClientResult = NonNullable<MonthlyMealPlanResponse>
