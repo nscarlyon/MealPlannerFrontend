@@ -41,6 +41,19 @@ describe('CreateWeeklyMealPlan', () => {
     expect(component).toBeTruthy();
   });
 
+  it('handles plan items with missing dates or meals', () => {
+    const date = '2026-10-20';
+    (component as any).availableMeals.set([{ id: 'meal-1', name: 'Pasta' }]);
+    component.editablePlanItems.set([
+      { mealId: 'meal-1', date, sortOrder: 0 },
+      { mealId: 'meal-1', date: null, sortOrder: 1 },
+      { mealId: null, date, sortOrder: 2 },
+    ]);
+
+    expect(component.mealsDropList()[0].assignedDays.map((day) => day.planDate)).toEqual([date]);
+    expect(component.weeklyMeals().map((item) => item.mealName)).toEqual(['Unknown meal', 'Unknown meal']);
+  });
+
   it('should render 7 day pill buttons with correct labels', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;

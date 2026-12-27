@@ -148,6 +148,7 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
     const mealCountsByDate = new Map<string, number>();
 
     items.forEach((item) => {
+      if (item.date == null) return;
       mealCountsByDate.set(item.date, (mealCountsByDate.get(item.date) ?? 0) + 1);
     });
 
@@ -169,6 +170,7 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
     const itemsById = new Map<string, MealPlanItemRequest[]>();
 
     items.forEach((mealPlanItemRequest) => {
+      if (mealPlanItemRequest.mealId == null || mealPlanItemRequest.date == null) return;
       const mealPlanItemRequests = itemsById.get(mealPlanItemRequest.mealId) ?? [];
       mealPlanItemRequests.push(mealPlanItemRequest);
       itemsById.set(mealPlanItemRequest.mealId, mealPlanItemRequests);
@@ -180,13 +182,14 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
       type: meal.type,
       cuisine: meal.cuisine,
       assignedDays: (itemsById.get(meal.id) ?? [])
-        .map((item): DragAndDropDay => {
+        .flatMap((item): DragAndDropDay[] => {
+          if (item.date == null) return [];
           const pill = pillsByDate.get(item.date);
-          return {
+          return [{
             planDate: item.date,
             sortOrder: item.sortOrder,
             className: pill?.className ?? 'pill-default',
-          };
+          }];
         })
         .sort((a, b) => a.planDate.localeCompare(b.planDate)),
     }));
@@ -194,18 +197,20 @@ export class CreateWeeklyMealPlan implements HasUnsavedChanges {
 
   private readonly mealNamesById = computed(() => {
     const names = new Map<string, string>();
-    for (const item of this.loadedWeek()?.plan?.items ?? []) names.set(item.mealId, item.meal.name);
+    for (const item of this.loadedWeek()?.plan?.items ?? []) {
+      if (item.mealId != null && item.meal != null) names.set(item.mealId, item.meal.name);
+    }
     for (const [id, name] of this.loadedMealNames()) names.set(id, name);
     return names;
   });
 
   readonly weeklyMeals = computed<DailyMealPlanItem[]>(() => {
     const names = this.mealNamesById();
-    return [...this.editablePlanItems()].map((item) => ({
+    return this.editablePlanItems().flatMap((item) => item.date == null ? [] : [{
       date: DateHelper.parseDate(item.date),
-      mealName: names.get(item.mealId) ?? 'Unknown meal',
+      mealName: (item.mealId == null ? undefined : names.get(item.mealId)) ?? 'Unknown meal',
       sortOrder: item.sortOrder,
-    }));
+    }]);
   });
 
   constructor() {

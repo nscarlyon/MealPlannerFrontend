@@ -101,18 +101,18 @@ describe('MainMenu', () => {
     expect(component.isHidden()).toBe(false);
   });
 
-  it('should render both bottom-menu and sidebar-nav with matching routes and icons', () => {
+  it('should render both bottom-menu and top-navbar with matching routes and icons', () => {
     const bottomButtons = fixture.debugElement.queryAll(By.css('.bottom-menu button[mat-button]'));
-    const sidebarButtons = fixture.debugElement.queryAll(By.css('.sidebar-nav button[mat-button]'));
+    const topButtons = fixture.debugElement.queryAll(By.css('.top-navbar button[mat-button]'));
 
     expect(bottomButtons.length).toBe(3);
-    expect(sidebarButtons.length).toBe(3);
+    expect(topButtons.length).toBe(3);
 
     const bottomIcons = bottomButtons.map((b) => b.query(By.css('mat-icon')).nativeElement.textContent.trim());
-    const sidebarIcons = sidebarButtons.map((b) => b.query(By.css('mat-icon')).nativeElement.textContent.trim());
+    const topIcons = topButtons.map((b) => b.query(By.css('mat-icon')).nativeElement.textContent.trim());
 
     expect(bottomIcons).toEqual(['calendar_today', 'restaurant', 'shopping_cart']);
-    expect(sidebarIcons).toEqual(['calendar_today', 'restaurant', 'shopping_cart']);
+    expect(topIcons).toEqual(['calendar_today', 'restaurant', 'shopping_cart']);
   });
 
   it('should apply active class to the selected route button on both menus', async () => {
@@ -120,15 +120,15 @@ describe('MainMenu', () => {
     fixture.detectChanges();
 
     const bottomButtons = fixture.debugElement.queryAll(By.css('.bottom-menu button[mat-button]'));
-    const sidebarButtons = fixture.debugElement.queryAll(By.css('.sidebar-nav button[mat-button]'));
+    const topButtons = fixture.debugElement.queryAll(By.css('.top-navbar button[mat-button]'));
 
     expect(bottomButtons[0].nativeElement.classList.contains('active')).toBe(true);
     expect(bottomButtons[1].nativeElement.classList.contains('active')).toBe(false);
     expect(bottomButtons[2].nativeElement.classList.contains('active')).toBe(false);
 
-    expect(sidebarButtons[0].nativeElement.classList.contains('active')).toBe(true);
-    expect(sidebarButtons[1].nativeElement.classList.contains('active')).toBe(false);
-    expect(sidebarButtons[2].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[0].nativeElement.classList.contains('active')).toBe(true);
+    expect(topButtons[1].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[2].nativeElement.classList.contains('active')).toBe(false);
 
     await router.navigate(['/meals']);
     fixture.detectChanges();
@@ -137,9 +137,9 @@ describe('MainMenu', () => {
     expect(bottomButtons[1].nativeElement.classList.contains('active')).toBe(true);
     expect(bottomButtons[2].nativeElement.classList.contains('active')).toBe(false);
 
-    expect(sidebarButtons[0].nativeElement.classList.contains('active')).toBe(false);
-    expect(sidebarButtons[1].nativeElement.classList.contains('active')).toBe(true);
-    expect(sidebarButtons[2].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[0].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[1].nativeElement.classList.contains('active')).toBe(true);
+    expect(topButtons[2].nativeElement.classList.contains('active')).toBe(false);
 
     await router.navigate(['/shopping-list']);
     fixture.detectChanges();
@@ -148,8 +148,8 @@ describe('MainMenu', () => {
     expect(bottomButtons[1].nativeElement.classList.contains('active')).toBe(false);
     expect(bottomButtons[2].nativeElement.classList.contains('active')).toBe(true);
 
-    expect(sidebarButtons[0].nativeElement.classList.contains('active')).toBe(false);
-    expect(sidebarButtons[1].nativeElement.classList.contains('active')).toBe(false);
-    expect(sidebarButtons[2].nativeElement.classList.contains('active')).toBe(true);
+    expect(topButtons[0].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[1].nativeElement.classList.contains('active')).toBe(false);
+    expect(topButtons[2].nativeElement.classList.contains('active')).toBe(true);
   });
 });

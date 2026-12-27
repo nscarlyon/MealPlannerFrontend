@@ -4,7 +4,12 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { MonthlyMealPlan } from './monthly-meal-plan';
-import { DayOfWeek, MonthlyMealPlanResponse } from '../../api/models';
+import {
+  DayOfWeek,
+  MealPlanItemStatus,
+  MealPlanItemType,
+  MonthlyMealPlanResponse,
+} from '../../api/models';
 import { MonthlyMealPlanService } from '../../api/generated/monthly-meal-plan/monthly-meal-plan.service';
 
 describe('MonthlyMealPlan', () => {
@@ -179,6 +184,8 @@ describe('MonthlyMealPlan', () => {
               sortOrder: 1,
               mealId: 'meal-1',
               meal: { id: 'meal-1', name: 'Garlic Bread' },
+              type: MealPlanItemType.Meal,
+              status: MealPlanItemStatus.Planned,
             },
             {
               id: 'item-2',
@@ -186,6 +193,8 @@ describe('MonthlyMealPlan', () => {
               sortOrder: 0,
               mealId: 'meal-2',
               meal: { id: 'meal-2', name: 'Spaghetti Bolognese' },
+              type: MealPlanItemType.Meal,
+              status: MealPlanItemStatus.Planned,
             },
             {
               id: 'item-3',
@@ -193,6 +202,8 @@ describe('MonthlyMealPlan', () => {
               sortOrder: 0,
               mealId: 'meal-3',
               meal: { id: 'meal-3', name: 'Pizza' },
+              type: MealPlanItemType.Meal,
+              status: MealPlanItemStatus.Planned,
             },
           ],
         },
@@ -246,6 +257,8 @@ describe('MonthlyMealPlan', () => {
               sortOrder: 0,
               mealId: 'meal-1',
               meal: { id: 'meal-1', name: 'Mystery Meal' },
+              type: MealPlanItemType.Meal,
+              status: MealPlanItemStatus.Planned,
             },
           ],
         },
@@ -344,6 +357,8 @@ describe('MonthlyMealPlan', () => {
               sortOrder: 0,
               mealId: 'meal-1',
               meal: { id: 'meal-1', name: 'Lasagna' },
+              type: MealPlanItemType.Meal,
+              status: MealPlanItemStatus.Planned,
             },
           ],
         },
