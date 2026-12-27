@@ -4,12 +4,26 @@
  * MealPlanner.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { MealPlanItemStatus } from './mealPlanItemStatus';
+import type { MealPlanItemType } from './mealPlanItemType';
 import type { MealResponse } from './mealResponse';
+import type { PreparedMealResponse } from './preparedMealResponse';
+import type { RestaurantResponse } from './restaurantResponse';
 
 export interface MealPlanItemResponse {
   id: string;
-  date: string;
+  /** @nullable */
+  date?: string | null;
   sortOrder: number;
-  mealId: string;
-  meal: MealResponse;
+  type: MealPlanItemType;
+  status: MealPlanItemStatus;
+  /** @nullable */
+  mealId?: string | null;
+  meal?: null | MealResponse;
+  /** @nullable */
+  restaurantId?: string | null;
+  restaurant?: null | RestaurantResponse;
+  /** @nullable */
+  preparedMealId?: string | null;
+  preparedMeal?: null | PreparedMealResponse;
 }

@@ -24,6 +24,13 @@ import type {
   Observable
 } from 'rxjs';
 
+import type {
+  GetApiPreparedMealsParams,
+  PaginatedPreparedMealResponse,
+  PreparedMealRequest,
+  PreparedMealResponse
+} from '../../models';
+
 
 
 interface HttpClientOptions {
@@ -63,9 +70,91 @@ type HttpClientObserveOptions = HttpClientOptions & {
   readonly observe?: 'body' | 'events' | 'response';
 };
 
+type AngularHttpParamValue = string | number | boolean | Array<string | number | boolean>;
+type AngularHttpParamValueWithNullable = AngularHttpParamValue | null;
 
+function filterParams(
+  params: object,
+  requiredNullableKeys?: ReadonlySet<string>,
+  preserveRequiredNullables?: false,
+  passthroughKeys?: undefined,
+): Record<string, AngularHttpParamValue>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> | undefined,
+  preserveRequiredNullables: true,
+  passthroughKeys?: undefined,
+): Record<string, AngularHttpParamValueWithNullable>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> | undefined,
+  preserveRequiredNullables: boolean | undefined,
+  passthroughKeys: ReadonlySet<string>,
+): Record<string, unknown>;
+function filterParams(
+  params: object,
+  requiredNullableKeys: ReadonlySet<string> = new Set(),
+  preserveRequiredNullables = false,
+  passthroughKeys: ReadonlySet<string> = new Set(),
+): Record<string, unknown> {
+  const filteredParams: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+    if (passthroughKeys.has(key)) {
+      if (value !== undefined) {
+        filteredParams[key] = value;
+      }
+      continue;
+    }
+    if (Array.isArray(value)) {
+      const filtered = value
+        .filter(
+          (item) =>
+            item != null &&
+            (typeof item === 'string' ||
+              typeof item === 'number' ||
+              typeof item === 'boolean' ||
+              (item instanceof Date && !Number.isNaN(item.getTime()))),
+        )
+        .map((item) =>
+          item instanceof Date ? item.toISOString() : item,
+        ) as Array<string | number | boolean>;
+      if (filtered.length) {
+        filteredParams[key] = filtered;
+      }
+    } else if (value === null && requiredNullableKeys.has(key)) {
+      // With a paramsSerializer (preserveRequiredNullables) the literal null
+      // is passed through for it to consume; without one, emit an empty
+      // string so the required key still reaches the wire as `?key=`
+      // instead of being silently dropped.
+      filteredParams[key] = preserveRequiredNullables ? null : '';
+    } else if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      // useDates produces Date query params; serialize to ISO so they reach
+      // the wire instead of being dropped by the primitive check below.
+      filteredParams[key] = value.toISOString();
+    } else if (
+      value != null &&
+      (typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean')
+    ) {
+      filteredParams[key] = value;
+    }
+  }
+  return filteredParams;
+}
 
-
+function paramsToObject(params: object | undefined): object {
+  if (params === undefined) {
+    return {};
+  }
+  if (!('getAll' in params) || typeof params.getAll !== 'function') {
+    return params;
+  }
+  const httpParams = params as HttpParams;
+  return Object.fromEntries(
+    httpParams.keys().map((key) => [key, httpParams.getAll(key) ?? []]),
+  );
+}
 
 
 
@@ -74,45 +163,47 @@ type HttpClientObserveOptions = HttpClientOptions & {
 @Injectable({ providedIn: 'root' })
 export class PreparedMealsService {
   private readonly http = inject(HttpClient);
- getApiPreparedMeals<TData = string[]>( options?: HttpClientBodyOptions): Observable<TData>;
- getApiPreparedMeals<TData = string[]>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- getApiPreparedMeals<TData = string[]>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  getApiPreparedMeals<TData = string[]>(
-     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+ getApiPreparedMeals<TData = PaginatedPreparedMealResponse>(params?: GetApiPreparedMealsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ getApiPreparedMeals<TData = PaginatedPreparedMealResponse>(params?: GetApiPreparedMealsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getApiPreparedMeals<TData = PaginatedPreparedMealResponse>(params?: GetApiPreparedMealsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getApiPreparedMeals<TData = PaginatedPreparedMealResponse>(
+    params?: GetApiPreparedMealsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...paramsToObject(options?.params)}, new Set<string>([]));
+
     if (options?.observe === 'events') {
       return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
-      }
+        params: filteredParams,}
     );
     }
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
-      }
+        params: filteredParams,}
     );
     }
 
     return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
-      }
+        params: filteredParams,}
     );
   }
- postApiPreparedMeals<TData = void>(postApiPreparedMealsBody: string, options?: HttpClientBodyOptions): Observable<TData>;
- postApiPreparedMeals<TData = void>(postApiPreparedMealsBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- postApiPreparedMeals<TData = void>(postApiPreparedMealsBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  postApiPreparedMeals<TData = void>(
-    postApiPreparedMealsBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+ postApiPreparedMeals<TData = PreparedMealResponse>(preparedMealRequest: PreparedMealRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ postApiPreparedMeals<TData = PreparedMealResponse>(preparedMealRequest: PreparedMealRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ postApiPreparedMeals<TData = PreparedMealResponse>(preparedMealRequest: PreparedMealRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  postApiPreparedMeals<TData = PreparedMealResponse>(
+    preparedMealRequest: PreparedMealRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `http://localhost:5137/api/PreparedMeals`,
-      postApiPreparedMealsBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -122,7 +213,7 @@ export class PreparedMealsService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `http://localhost:5137/api/PreparedMeals`,
-      postApiPreparedMealsBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -131,52 +222,55 @@ export class PreparedMealsService {
 
     return this.http.post<TData>(
       `http://localhost:5137/api/PreparedMeals`,
-      postApiPreparedMealsBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
     );
   }
- getApiPreparedMealsId(id: number, options?: HttpClientBodyOptions): Observable<string>;
- getApiPreparedMealsId(id: number, options?: HttpClientEventOptions): Observable<HttpEvent<string>>;
- getApiPreparedMealsId(id: number, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<string>>;
-  getApiPreparedMealsId(
-    id: number, options?: HttpClientObserveOptions): Observable<string | HttpEvent<string> | AngularHttpResponse<string>> {
+ getApiPreparedMealsId<TData = PreparedMealResponse>(id: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getApiPreparedMealsId<TData = PreparedMealResponse>(id: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getApiPreparedMealsId<TData = PreparedMealResponse>(id: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getApiPreparedMealsId<TData = PreparedMealResponse>(
+    id: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
-      return this.http.get<string>(
+      return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,{
-    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'events',}
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
     );
     }
 
     if (options?.observe === 'response') {
-      return this.http.get<string>(
+      return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,{
-    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'response',}
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
     );
     }
 
-    return this.http.get<string>(
+    return this.http.get<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,{
-    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'body',}
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
- putApiPreparedMealsId<TData = void>(id: number,
-    putApiPreparedMealsIdBody: string, options?: HttpClientBodyOptions): Observable<TData>;
- putApiPreparedMealsId<TData = void>(id: number,
-    putApiPreparedMealsIdBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- putApiPreparedMealsId<TData = void>(id: number,
-    putApiPreparedMealsIdBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  putApiPreparedMealsId<TData = void>(
-    id: number,
-    putApiPreparedMealsIdBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+ putApiPreparedMealsId<TData = PreparedMealResponse>(id: string,
+    preparedMealRequest: PreparedMealRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ putApiPreparedMealsId<TData = PreparedMealResponse>(id: string,
+    preparedMealRequest: PreparedMealRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ putApiPreparedMealsId<TData = PreparedMealResponse>(id: string,
+    preparedMealRequest: PreparedMealRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  putApiPreparedMealsId<TData = PreparedMealResponse>(
+    id: string,
+    preparedMealRequest: PreparedMealRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.put<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,
-      putApiPreparedMealsIdBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -186,7 +280,7 @@ export class PreparedMealsService {
     if (options?.observe === 'response') {
       return this.http.put<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,
-      putApiPreparedMealsIdBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -195,17 +289,17 @@ export class PreparedMealsService {
 
     return this.http.put<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,
-      putApiPreparedMealsIdBody,{
+      preparedMealRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
     );
   }
- deleteApiPreparedMealsId<TData = void>(id: number, options?: HttpClientBodyOptions): Observable<TData>;
- deleteApiPreparedMealsId<TData = void>(id: number, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- deleteApiPreparedMealsId<TData = void>(id: number, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+ deleteApiPreparedMealsId<TData = void>(id: string, options?: HttpClientBodyOptions): Observable<TData>;
+ deleteApiPreparedMealsId<TData = void>(id: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ deleteApiPreparedMealsId<TData = void>(id: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   deleteApiPreparedMealsId<TData = void>(
-    id: number, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    id: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.delete<TData>(
       `http://localhost:5137/api/PreparedMeals/${id}`,{
@@ -233,8 +327,8 @@ export class PreparedMealsService {
   }
 };
 
-export type GetApiPreparedMealsClientResult = NonNullable<string[]>
-export type PostApiPreparedMealsClientResult = NonNullable<void>
-export type GetApiPreparedMealsIdClientResult = NonNullable<string>
-export type PutApiPreparedMealsIdClientResult = NonNullable<void>
+export type GetApiPreparedMealsClientResult = NonNullable<PaginatedPreparedMealResponse>
+export type PostApiPreparedMealsClientResult = NonNullable<PreparedMealResponse>
+export type GetApiPreparedMealsIdClientResult = NonNullable<PreparedMealResponse>
+export type PutApiPreparedMealsIdClientResult = NonNullable<PreparedMealResponse>
 export type DeleteApiPreparedMealsIdClientResult = NonNullable<void>
